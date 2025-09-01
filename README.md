@@ -1,97 +1,229 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# DMSApp — Document Management System (React Native Frontend)
 
-# Getting Started
+**Project:** Document Management System Interface (Frontend)
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+**Description**
+A React Native mobile application that allows users to upload, tag, search, preview, and download documents. The backend is implemented with .NET and MySQL (provided by the assignment), while this repository contains the frontend built in React Native.
 
-## Step 1: Start Metro
+> **Repo URL:** `REPLACE_WITH_YOUR_GITHUB_REPO_URL`
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+---
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Table of Contents
 
-```sh
-# Using npm
-npm start
+* [Features](#features)
+* [Tech Stack](#tech-stack)
+* [Project Structure](#project-structure)
+* [Prerequisites](#prerequisites)
+* [Setup & Run](#setup--run)
+* [Environment Variables](#environment-variables)
+* [App Flow / How to Use](#app-flow--how-to-use)
 
-# OR using Yarn
-yarn start
+  * [Login (OTP)](#login-otp)
+  * [File Upload](#file-upload)
+  * [File Search](#file-search)
+  * [Preview & Download](#preview--download)
+* [State Management](#state-management)
+* [Testing](#testing)
+* [API / Postman Collection](#api--postman-collection)
+* [Responsive Design & Accessibility](#responsive-design--accessibility)
+* [Commit & Submission Guidelines](#commit--submission-guidelines)
+* [Contact](#contact)
+
+---
+
+## Features
+
+* OTP-based login and token storage
+* Upload images and PDFs (camera or file picker)
+* Date picker, category dropdowns (major/minor heads)
+* Dynamic dependent dropdown (Personal -> names, Professional -> departments)
+* Tag input (fetch existing tags, allow creating new tags)
+* Search by category, tags, and date range
+* Preview images and PDFs in-app
+* Download individual files and download multiple as ZIP
+
+---
+
+## Tech Stack
+
+* Frontend: React Native (CLI) using `npx react-native init DMSApp`
+* Navigation: `@react-navigation/native` and related packages
+* State: React Context API (default) — optional Redux if preferred
+* Components: Functional components + Hooks
+* Networking: `axios` or `fetch` (configured in `services/api.js`)
+* File handling: `react-native-document-picker`, `react-native-image-picker`, `react-native-fs` (for downloads), `react-native-zip-archive` (for zipping)
+* Date picker: `@react-native-community/datetimepicker` or `react-native-date-picker`
+
+---
+
+## Project Structure (recommended)
+
+```
+DMSApp/
+├─ android/
+├─ ios/
+├─ src/
+│  ├─ components/        # Reusable UI components (Button, Input, TagInput, FileCard)
+│  ├─ screens/           # Screens (Login, Upload, Search, Results, Preview)
+│  ├─ navigation/        # Navigation containers & stacks
+│  ├─ services/          # API services, auth service, file service
+│  ├─ context/           # React Context providers (Auth, Tags, Files)
+│  ├─ utils/             # Helpers (date, validators)
+│  ├─ assets/            # Images, icons
+│  └─ constants/         # App constants (endpoints, enums)
+├─ App.js
+├─ README.md
+└─ package.json
 ```
 
-## Step 2: Build and run your app
+---
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
 
-### Android
+## Setup & Run
 
-```sh
-# Using npm
-npm run android
 
-# OR using Yarn
-yarn android
+
+1. Install dependencies:
+
+```bash
+npm install
+# or
+yarn install
 ```
 
-### iOS
+2. Run on Android emulator / device:
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+```bash
+npx react-native run-android
 ```
 
-Then, and every time you update your native dependencies, run:
 
-```sh
-bundle exec pod install
+
+## Environment Variables
+
+Create a `.env` file in project root (do not commit secrets).
+
+```
+API_BASE_URL=https://your-backend.example.com/api
+API_KEY=optional_if_any
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+Use a library like `react-native-dotenv` or `react-native-config` to access these.
 
-```sh
-# Using npm
-npm run ios
+---
 
-# OR using Yarn
-yarn ios
+## App Flow / How to Use
+
+**High-level user flow:**
+
+1. Open the app → OTP login with mobile number → store token on success.
+2. Upload or capture documents with metadata (date, major\_head, minor\_head, tags, remarks).
+3. Use Search screen to filter and list documents.
+4. Preview documents in-app (images/PDFs) and download individually or multiple as ZIP.
+
+### Login (OTP)
+
+* Screen: `LoginScreen`
+* Steps:
+
+  * Enter mobile number → `POST /auth/send-otp` → server sends OTP
+  * Enter OTP → `POST /auth/verify-otp` → server returns token
+  * On success: store token (SecureStore/AsyncStorage) and navigate to `Home`.
+
+### File Upload
+
+* Screen: `UploadScreen`
+* Fields:
+
+  * Document Date (DatePicker)
+  * Major Head (Dropdown: Personal / Professional)
+  * Minor Head (Dynamic Dropdown)
+
+    * If `Personal` → show names (John, Tom, Emily, ...)
+    * If `Professional` → show departments (Accounts, HR, IT, Finance, ...)
+  * Tags (TagInput component): prefetch tags via `GET /tags`, allow creation via `POST /tags`
+  * Remarks (text)
+  * File picker: choose image/pdf or open camera
+* Validation:
+
+  * File type must be image (jpeg/png) or PDF
+  * Required fields: date, major\_head, minor\_head, file
+* On submit: `multipart/form-data` upload to `POST /documents` with token
+
+### File Search
+
+* Screen: `SearchScreen`
+* Filters:
+
+  * Major Head / Minor Head dropdowns
+  * Tags input
+  * FromDate & ToDate pickers
+* On Submit: `GET /documents?major=...&minor=...&tags=...&from=YYYY-MM-DD&to=YYYY-MM-DD`
+* Show results in `ResultsScreen` with pagination or infinite scroll.
+
+### Preview & Download
+
+* Each document item shows:
+
+  * Preview button: opens `PreviewScreen`
+
+    * Images: show in an image viewer
+    * PDFs: render using `react-native-pdf` or open in a native viewer
+    * Unsupported: show "Preview not available"
+  * Download button: uses `react-native-fs` to save file locally
+* Download All: option to zip selected files on device (or request backend zip) and download single ZIP archive.
+
+---
+
+## State Management
+
+* Use React Context for Auth (token), Tags, and Search Results.
+* Example providers:
+
+  * `AuthProvider` — signIn, signOut, token
+  * `TagProvider` — cached tags, addTag function
+  * `FileProvider` — search results, selected files for download
+
+If project scale increases, replace Context with Redux (recommended for complex states).
+
+---
+
+## Testing
+
+* Unit test components using `@testing-library/react-native` and `jest`.
+* Example commands:
+
+```bash
+npm test
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
 
-## Step 3: Modify your app
+## API / Postman Collection
 
-Now that you have successfully run the app, let's make changes!
+* Import the provided Postman JSON (attached with assignment) into Postman.
+* Ensure `API_BASE_URL` in `.env` points to the backend used by the Postman collection.
+* Key endpoints (example names — adjust to actual collection):
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+  * `POST /auth/send-otp`
+  * `POST /auth/verify-otp`
+  * `GET /tags`
+  * `POST /tags`
+  * `POST /documents` (multipart)
+  * `GET /documents`
+  * `GET /documents/:id/download`
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+---
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+## Responsive Design & Accessibility
 
-## Congratulations! :tada:
+* Use flexbox and percentage-based widths for responsiveness.
+* Make buttons and touch targets at least 44x44 points.
+* Use accessible labels for inputs and buttons for screen readers.
 
-You've successfully run and modified your React Native App. :partying_face:
+---
 
-### Now what?
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+---
 
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
